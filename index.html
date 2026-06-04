@@ -1,0 +1,742 @@
+cat > /mnt/user-data/outputs/metro-builder.html << 'ENDOFFILE'
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<title>Metro Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#f0f2f5}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#f0f2f5}::-webkit-scrollbar-thumb{background:#c8cdd6;border-radius:3px}
+#app{display:flex;height:100vh;width:100vw;font-family:'Inter',sans-serif;color:#1a1d23}
+
+/* ── SIDEBAR ── */
+#sidebar{width:248px;flex-shrink:0;background:#fff;border-right:1px solid #e4e8ef;display:flex;flex-direction:column;z-index:20;user-select:none;box-shadow:2px 0 12px rgba(0,0,0,.06)}
+.logo{display:flex;align-items:center;gap:12px;padding:18px 16px 16px;border-bottom:1px solid #e4e8ef}
+.logo-m{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#E8342A,#ff6b5b);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;flex-shrink:0;box-shadow:0 4px 12px #E8342A44}
+.logo-t{font-size:14px;font-weight:700;letter-spacing:1px;color:#1a1d23}
+.logo-s{font-size:9px;letter-spacing:3px;color:#9ba3b0;margin-top:1px;font-weight:500}
+
+.sec{padding:14px 12px;border-bottom:1px solid #e4e8ef}
+.sec-lbl{font-size:9px;letter-spacing:3px;color:#9ba3b0;margin-bottom:8px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.lines-sec{padding:12px;flex:1;overflow-y:auto;border-bottom:1px solid #e4e8ef}
+
+.tbtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin-bottom:3px;border:none;border-radius:8px;cursor:pointer;font-family:'Inter',sans-serif;background:transparent;color:#6b7280;transition:all .12s;border-left:3px solid transparent;text-align:left}
+.tbtn:hover{background:#f5f7fa!important;color:#374151}
+.tbtn.active{background:#f0f4ff;color:#3b5bdb;border-left-color:#3b5bdb}
+.tbtn-icon{font-size:17px;min-width:22px;line-height:1;text-align:center}
+.tbtn-label{font-size:12px;font-weight:500}
+.tbtn-hint{font-size:9px;color:#9ba3b0;margin-top:1px}
+.tbtn.active .tbtn-hint{color:#7c8fdb}
+
+.add-btn{background:#f0f4ff;border:none;color:#3b5bdb;padding:3px 10px;border-radius:6px;font-size:10px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;transition:background .1s}
+.add-btn:hover{background:#e0e8ff}
+
+.litem{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:3px;border-radius:8px;cursor:pointer;transition:background .1s;border:1.5px solid transparent}
+.litem:hover{background:#f5f7fa}.litem.active{background:#f0f4ff;border-color:#c7d2fe}
+.litem-name{font-size:12px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;font-weight:500}
+.litem-name.active{color:#3b5bdb}
+.litem-count{font-size:9px;color:#9ba3b0;margin-top:1px}
+.litem-dot{width:28px;height:7px;border-radius:4px;flex-shrink:0}
+.edit-btn{background:none;border:none;color:#c8cdd6;cursor:pointer;font-size:14px;padding:0 3px;flex-shrink:0;border-radius:4px;transition:all .1s}
+.edit-btn:hover{background:#e4e8ef;color:#6b7280}
+
+.file-sec{padding:10px 12px;border-top:1px solid #e4e8ef}
+.file-row{display:flex;gap:6px;margin-bottom:6px}
+.fbtn{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;padding:7px 4px;border:1.5px solid #e4e8ef;border-radius:8px;background:#fff;color:#6b7280;font-size:11px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;transition:all .12s}
+.fbtn:hover{background:#f5f7fa;border-color:#c8cdd6;color:#374151}
+.fbtn.accent{color:#7c3aed;border-color:#ddd6fe;background:#faf5ff;width:100%}
+.fbtn.accent:hover{background:#f3e8ff;border-color:#c4b5fd}
+
+.zoom-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-top:1px solid #e4e8ef}
+.zbtn{background:#f5f7fa;border:1.5px solid #e4e8ef;color:#6b7280;border-radius:7px;padding:4px 11px;cursor:pointer;font-size:16px;font-family:inherit;transition:all .1s;line-height:1}
+.zbtn:hover{background:#e4e8ef;color:#374151}
+.zoom-pct{color:#9ba3b0;font-size:11px;min-width:40px;text-align:center;font-weight:500}
+.hint-box{padding:6px 14px 12px;font-size:9px;color:#b0b8c8;line-height:1.7;min-height:36px;font-family:'JetBrains Mono',monospace}
+
+/* ── CANVAS ── */
+#canvas-wrap{position:relative;flex:1;overflow:hidden;background:#f0f2f5}
+#svg-canvas{display:block;width:100%;height:100%}
+.wm{position:absolute;bottom:18px;right:18px;font-size:9px;letter-spacing:6px;color:#dde0e6;pointer-events:none;user-select:none;font-family:'Inter',monospace;font-weight:600}
+
+/* ── CONNECT INDICATOR ── */
+#connect-bar{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#fff;border:1.5px solid #c7d2fe;border-radius:10px;padding:8px 18px;font-size:12px;color:#3b5bdb;font-weight:600;box-shadow:0 4px 16px rgba(59,91,219,.15);z-index:25;display:none;align-items:center;gap:10px;white-space:nowrap}
+#connect-bar.show{display:flex}
+#connect-bar-cancel{background:#f0f4ff;border:none;border-radius:6px;color:#6b7280;cursor:pointer;padding:3px 8px;font-size:11px;font-family:'Inter',sans-serif}
+#connect-bar-cancel:hover{background:#e0e8ff;color:#3b5bdb}
+
+/* ── PANELS ── */
+.panel{position:absolute;top:20px;right:20px;width:262px;background:#fff;border:1.5px solid #e4e8ef;border-radius:14px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,.1);z-index:30;font-family:'Inter',sans-serif}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.panel-title{font-size:9px;letter-spacing:3px;color:#9ba3b0;font-weight:600}
+.panel-close{background:none;border:none;color:#c8cdd6;cursor:pointer;font-size:18px;line-height:1;border-radius:6px;padding:2px 6px;transition:all .1s}
+.panel-close:hover{background:#f5f7fa;color:#6b7280}
+.lbl{font-size:9px;letter-spacing:2px;color:#9ba3b0;margin-bottom:6px;font-weight:600}
+.inp{width:100%;background:#f5f7fa;border:1.5px solid #e4e8ef;color:#374151;padding:8px 11px;border-radius:8px;font-size:13px;outline:none;font-family:'Inter',sans-serif;font-weight:500;transition:border .1s}
+.inp:focus{border-color:#a5b4fc;background:#fff}
+.chk-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;font-size:12px;color:#6b7280;padding:4px 6px;border-radius:6px;transition:background .1s}
+.chk-row:hover{background:#f5f7fa}
+.chk-swatch{width:18px;height:5px;border-radius:3px;flex-shrink:0}
+.colpick{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.colswatch{width:26px;height:26px;border-radius:50%;cursor:pointer;outline:3px solid transparent;outline-offset:2px;transition:outline .1s;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.colswatch.sel{outline-color:#374151}
+.btn-row{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;padding:9px 0;border:1.5px solid #e4e8ef;border-radius:8px;cursor:pointer;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;transition:all .15s;background:#f5f7fa;color:#6b7280}
+.btn:hover{background:#e4e8ef;color:#374151}
+.btn-danger{background:#fff5f5;border-color:#fecaca;color:#ef4444}
+.btn-danger:hover{background:#fee2e2;border-color:#fca5a5}
+.btn-primary{background:#f0f4ff;border-color:#c7d2fe;color:#3b5bdb}
+.btn-primary:hover{background:#e0e8ff;border-color:#a5b4fc}
+
+/* ── RING BTN ── */
+.ring-btn{display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px;margin-top:8px;border:1.5px dashed #c7d2fe;border-radius:8px;background:#f8f9ff;color:#6b7280;font-size:11px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;transition:all .12s}
+.ring-btn:hover{background:#f0f4ff;border-color:#a5b4fc;color:#3b5bdb}
+.ring-btn.active-ring{background:#f0f4ff;border-color:#3b5bdb;border-style:solid;color:#3b5bdb}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(2px)}
+.overlay.open{display:flex}
+.modal{background:#fff;border:1.5px solid #e4e8ef;border-radius:16px;padding:28px;width:310px;font-family:'Inter',sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal-title{font-size:9px;letter-spacing:3px;color:#9ba3b0;margin-bottom:20px;font-weight:600}
+
+/* ── TOAST ── */
+#toast{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 20px;font-size:12px;color:#059669;font-family:'Inter',sans-serif;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.1);z-index:40;pointer-events:none;white-space:nowrap;display:none}
+@keyframes fadeUp{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ── THEME TOGGLE ── */
+#theme-btn{position:absolute;top:16px;right:16px;background:#fff;border:1.5px solid #e4e8ef;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer;z-index:25;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:all .1s}
+#theme-btn:hover{background:#f5f7fa}
+
+/* ── DARK THEME ── */
+body.dark{background:#0d0d14}
+body.dark #sidebar{background:#111119;border-color:#1e1e2e;box-shadow:2px 0 12px rgba(0,0,0,.4)}
+body.dark .logo,.dark .sec,.dark .lines-sec,.dark .file-sec,.dark .zoom-bar{border-color:#1e1e2e!important}
+body.dark .logo-t{color:#e8e0d5}body.dark .logo-s{color:#444}
+body.dark .tbtn{color:#555}body.dark .tbtn:hover{background:#1a1a2a!important;color:#aaa}
+body.dark .tbtn.active{background:#1a1a2e;color:#818cf8;border-left-color:#818cf8}
+body.dark .tbtn.active .tbtn-hint{color:#6366f1}
+body.dark .add-btn{background:#1a1a2e;color:#818cf8}body.dark .add-btn:hover{background:#242438}
+body.dark .litem:hover{background:#15151f}body.dark .litem.active{background:#1a1a2e;border-color:#3730a3}
+body.dark .litem-name{color:#555}body.dark .litem-name.active{color:#818cf8}body.dark .litem-count{color:#333}
+body.dark .edit-btn{color:#333}body.dark .edit-btn:hover{background:#1e1e2e;color:#666}
+body.dark .fbtn{background:#111119;border-color:#1e1e2e;color:#555}body.dark .fbtn:hover{background:#1a1a2a;border-color:#2a2a3a;color:#999}
+body.dark .fbtn.accent{background:#180f2a;border-color:#4c1d95;color:#a78bfa}body.dark .fbtn.accent:hover{background:#1e1040}
+body.dark .zbtn{background:#111119;border-color:#1e1e2e;color:#555}body.dark .zbtn:hover{background:#1a1a2a;color:#999}
+body.dark .zoom-pct{color:#444}body.dark .hint-box{color:#2a2a42}
+body.dark .panel{background:#0e0e1c;border-color:#1c1c2c;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+body.dark .panel-title{color:#444}body.dark .panel-close{color:#333}body.dark .panel-close:hover{background:#1e1e2e;color:#666}
+body.dark .lbl{color:#3a3a5a}body.dark .inp{background:#0a0a14;border-color:#1c1c2c;color:#ccc}body.dark .inp:focus{border-color:#4338ca}
+body.dark .chk-row{color:#555}body.dark .chk-row:hover{background:#15151f}
+body.dark .btn{background:#141422;border-color:#1e1e2e;color:#666}body.dark .btn:hover{background:#1e1e2e;color:#999}
+body.dark .btn-danger{background:#1e0a0a;border-color:#3b0a0a;color:#ef4444}body.dark .btn-danger:hover{background:#2a0f0f}
+body.dark .btn-primary{background:#0c1030;border-color:#1e2a5a;color:#818cf8}body.dark .btn-primary:hover{background:#131840}
+body.dark .ring-btn{border-color:#2a2a4a;background:#0e0e1a;color:#555}body.dark .ring-btn:hover{background:#1a1a2e;border-color:#4338ca;color:#818cf8}
+body.dark .ring-btn.active-ring{background:#1a1a2e;border-color:#818cf8;color:#818cf8}
+body.dark .modal{background:#0e0e1c;border-color:#1c1c2c;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+body.dark .modal-title{color:#444}
+body.dark .colswatch.sel{outline-color:#e8e0d5}
+body.dark #connect-bar{background:#0e0e1c;border-color:#3730a3;color:#818cf8;box-shadow:0 4px 16px rgba(99,102,241,.2)}
+body.dark #connect-bar-cancel{background:#1a1a2e;color:#555}body.dark #connect-bar-cancel:hover{background:#242438;color:#818cf8}
+body.dark .wm{color:#15151f}
+body.dark #theme-btn{background:#111119;border-color:#1e1e2e;color:#fff}body.dark #theme-btn:hover{background:#1a1a2a}
+body.dark .overlay{background:rgba(0,0,0,.6)}
+body.dark #toast{background:#052e16;border-color:#166534;color:#4ade80}
+body.dark #canvas-wrap{background:#0a0a12}
+body.dark #app{color:#e8e0d5}
+body.dark .sec-lbl{color:#333}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="logo">
+      <div class="logo-m">М</div>
+      <div><div class="logo-t">METRO</div><div class="logo-s">КОНСТРУКТОР</div></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">ИНСТРУМЕНТЫ</div>
+      <button class="tbtn active" data-tool="select" onclick="setTool('select')">
+        <span class="tbtn-icon">↖</span><div><div class="tbtn-label">Выбор</div><div class="tbtn-hint">Тащи станции</div></div>
+      </button>
+      <button class="tbtn" data-tool="station" onclick="setTool('station')">
+        <span class="tbtn-icon">⊕</span><div><div class="tbtn-label">Станция</div><div class="tbtn-hint">Клик на карту</div></div>
+      </button>
+      <button class="tbtn" data-tool="connect" onclick="setTool('connect')">
+        <span class="tbtn-icon">⊸</span><div><div class="tbtn-label">Соединить</div><div class="tbtn-hint">Клик станции → соединить</div></div>
+      </button>
+      <button class="tbtn" data-tool="curve" onclick="setTool('curve')">
+        <span class="tbtn-icon">∿</span><div><div class="tbtn-label">Кривая</div><div class="tbtn-hint">Клик на линию → ручки</div></div>
+      </button>
+      <button class="tbtn" data-tool="delete" onclick="setTool('delete')">
+        <span class="tbtn-icon">✕</span><div><div class="tbtn-label">Удалить</div><div class="tbtn-hint">Клик на станцию</div></div>
+      </button>
+    </div>
+
+    <div class="lines-sec" id="lines-list"></div>
+
+    <div class="file-sec">
+      <div class="sec-lbl">ФАЙЛ</div>
+      <div class="file-row">
+        <button class="fbtn" onclick="saveMap()">💾 Сохранить</button>
+        <button class="fbtn" onclick="document.getElementById('file-inp').click()">📂 Открыть</button>
+      </div>
+      <button class="fbtn accent" onclick="exportSVG()">🖼 Экспорт SVG</button>
+      <input id="file-inp" type="file" accept=".json" onchange="loadMap(event)" style="display:none"/>
+    </div>
+
+    <div class="zoom-bar">
+      <button class="zbtn" onclick="changeZoom(1.2)">+</button>
+      <span class="zoom-pct" id="zoom-pct">100%</span>
+      <button class="zbtn" onclick="changeZoom(0.8)">−</button>
+      <button class="zbtn" style="margin-left:auto;font-size:10px;padding:4px 11px" onclick="resetView()">сброс</button>
+    </div>
+    <div class="hint-box" id="hint-box">Тащи станции • Тащи фон = панорама</div>
+  </aside>
+
+  <div id="canvas-wrap">
+    <svg id="svg-canvas"></svg>
+    <div class="wm">METRO BUILDER</div>
+    <div id="toast">✓ Карта сохранена</div>
+
+    <!-- Connect status bar -->
+    <div id="connect-bar">
+      <span id="connect-bar-text">⊸ Выбери первую станцию</span>
+      <button id="connect-bar-cancel" onclick="cancelConnect()">Отмена</button>
+    </div>
+
+    <button id="theme-btn" onclick="toggleTheme()" title="Тема">🌙</button>
+  </div>
+
+  <!-- Station panel -->
+  <div class="panel" id="st-panel" style="display:none">
+    <div class="panel-head"><span class="panel-title">СТАНЦИЯ</span><button class="panel-close" onclick="closePanel('st')">×</button></div>
+    <div class="lbl">НАЗВАНИЕ</div>
+    <input class="inp" id="st-name" oninput="updateStName(this.value)"/>
+    <div class="lbl" style="margin-top:14px">ЛИНИИ</div>
+    <div id="st-lines"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="closePanel('st')">Закрыть</button>
+      <button class="btn btn-danger" onclick="deleteStation()">Удалить</button>
+    </div>
+  </div>
+
+  <!-- Curve panel -->
+  <div class="panel" id="cv-panel" style="display:none">
+    <div class="panel-head"><span class="panel-title">КРИВАЯ</span><button class="panel-close" onclick="closePanel('cv')">×</button></div>
+    <div id="cv-info" style="font-size:12px;color:#6b7280;line-height:1.6;margin-bottom:14px"></div>
+    <div id="cv-badge" style="display:flex;align-items:center;gap:8px;margin-bottom:14px"></div>
+    <div class="btn-row"><button class="btn" id="cv-reset" onclick="resetCurve()" style="display:none">↺ Выпрямить</button></div>
+  </div>
+
+  <!-- Line panel -->
+  <div class="panel" id="ln-panel" style="display:none">
+    <div class="panel-head"><span class="panel-title">ЛИНИЯ</span><button class="panel-close" onclick="closePanel('ln')">×</button></div>
+    <div class="lbl">НАЗВАНИЕ</div>
+    <input class="inp" id="ln-name" oninput="updateLnName(this.value)"/>
+    <div class="lbl" style="margin-top:14px">ЦВЕТ</div>
+    <div class="colpick" id="ln-colors"></div>
+    <div class="lbl" style="margin-top:14px">ТИП ЛИНИИ</div>
+    <button class="ring-btn" id="ln-ring-btn" onclick="toggleRing()">
+      <span id="ln-ring-icon">○</span>
+      <span id="ln-ring-label">Сделать кольцевой</span>
+    </button>
+    <div class="btn-row">
+      <button class="btn" onclick="closePanel('ln')">Закрыть</button>
+      <button class="btn btn-danger" onclick="deleteLine()">Удалить</button>
+    </div>
+  </div>
+
+  <!-- New line modal -->
+  <div class="overlay" id="nl-modal">
+    <div class="modal">
+      <div class="modal-title">НОВАЯ ЛИНИЯ</div>
+      <div class="lbl">НАЗВАНИЕ</div>
+      <input class="inp" id="nl-name" placeholder="Сокольническая…"/>
+      <div class="lbl" style="margin-top:14px">ЦВЕТ</div>
+      <div class="colpick" id="nl-colors"></div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn" onclick="closeNLModal()">Отмена</button>
+        <button class="btn btn-primary" onclick="confirmAddLine()">Создать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LINE_COLORS=["#E8342A","#F4A132","#F59E0B","#3BBF6F","#00AEEF","#6366F1","#E91E8C","#06B6D4","#FF6B35","#2ECC71","#8B5CF6","#EC4899"];
+const uid=()=>Math.random().toString(36).slice(2,8);
+const snap=(v,g=30)=>Math.round(v/g)*g;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const segKey=(a,b)=>`${a}__${b}`;
+
+let isDark=false;
+
+let stations=[
+  {id:"s1",x:330,y:140,name:"Северная"},{id:"s2",x:510,y:230,name:"Восток"},
+  {id:"s3",x:510,y:420,name:"Юго-Восток"},{id:"s4",x:330,y:510,name:"Южная"},
+  {id:"s5",x:150,y:420,name:"Запад"},{id:"s6",x:90,y:230,name:"Северо-Запад"},
+  {id:"s7",x:630,y:320,name:"Дальний Восток"},{id:"s8",x:720,y:230,name:"Окраина"},
+  {id:"s9",x:330,y:620,name:"Конечная"},{id:"s10",x:510,y:570,name:"Депо"},
+];
+// segments: array of [fromId, toId] pairs — explicit edge list
+// ring: bool — замкнуть первую и последнюю станцию
+let lines=[
+  {id:"L1",name:"Кольцевая",color:"#E8342A",stationIds:["s1","s2","s3","s4","s5"],ring:true,curves:{}},
+  {id:"L2",name:"Арбатская",color:"#00AEEF",stationIds:["s6","s2","s7","s8"],ring:false,curves:{}},
+  {id:"L3",name:"Замоскворецкая",color:"#3BBF6F",stationIds:["s9","s4","s10","s3"],ring:false,curves:{}},
+];
+let activeLine="L1",tool="select";
+let pan={x:0,y:0},zoom=1;
+let isPanning=false,panStart={x:0,y:0},panOrig={x:0,y:0};
+let dragging=null,dragOff={x:0,y:0};
+let dragHandle=null;
+let selectedSeg=null;
+
+// Connect mode state
+// connectFrom: stationId currently selected as "anchor"
+let connectFrom=null;
+
+let editStId=null,editLnId=null;
+let nlColor=LINE_COLORS[4];
+
+const SVG=document.getElementById('svg-canvas');
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);if(attrs)Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(parent)parent.appendChild(e);return e;}
+
+function stMap(){const m={};stations.forEach(s=>m[s.id]=s);return m;}
+
+// Get all segments (edges) for a line
+function getSegs(line){
+  const sm=stMap(),segs=[];
+  const ids=line.stationIds;
+  for(let i=0;i<ids.length-1;i++){
+    const aId=ids[i],bId=ids[i+1],a=sm[aId],b=sm[bId];
+    if(a&&b){const k=segKey(aId,bId);segs.push({aId,bId,a,b,key:k,curve:line.curves?.[k]||null});}
+  }
+  // ring: close last→first
+  if(line.ring&&ids.length>2){
+    const aId=ids[ids.length-1],bId=ids[0],a=sm[aId],b=sm[bId];
+    if(a&&b){const k=segKey(aId,bId);segs.push({aId,bId,a,b,key:k,curve:line.curves?.[k]||null});}
+  }
+  return segs;
+}
+
+function stLines(sid){return lines.filter(l=>l.stationIds.includes(sid));}
+
+function cubicPath(x1,y1,x2,y2,curve){
+  if(!curve)return `M${x1},${y1} L${x2},${y2}`;
+  const mx=(x1+x2)/2,my=(y1+y2)/2;
+  return `M${x1},${y1} C${mx+curve.dx1},${my+curve.dy1} ${mx+curve.dx2},${my+curve.dy2} ${x2},${y2}`;
+}
+function getHandles(x1,y1,x2,y2,curve){
+  const mx=(x1+x2)/2,my=(y1+y2)/2;
+  if(!curve)return [{x:mx-40,y:my-40},{x:mx+40,y:my+40}];
+  return [{x:mx+curve.dx1,y:my+curve.dy1},{x:mx+curve.dx2,y:my+curve.dy2}];
+}
+function svgPt(e){const r=SVG.getBoundingClientRect();return{x:(e.clientX-r.left-pan.x)/zoom,y:(e.clientY-r.top-pan.y)/zoom};}
+
+// ── Theme ──────────────────────────────────────────────────────────────────
+function toggleTheme(){
+  isDark=!isDark;
+  document.body.classList.toggle('dark',isDark);
+  document.getElementById('theme-btn').textContent=isDark?'☀️':'🌙';
+  render();
+}
+
+// ── Save / Load / Export ──────────────────────────────────────────────────
+function saveMap(){
+  const data=JSON.stringify({stations,lines,activeLine},null,2);
+  const url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="metro-map.json";a.click();URL.revokeObjectURL(url);
+  const t=document.getElementById('toast');t.style.display='block';t.style.animation='fadeUp 0.2s ease';
+  setTimeout(()=>t.style.display='none',2200);
+}
+function loadMap(e){
+  const file=e.target.files?.[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(d.stations&&d.lines){
+        stations=d.stations;lines=d.lines.map(l=>({ring:false,...l,curves:l.curves||{}}));
+        activeLine=d.activeLine||d.lines[0]?.id;
+        editStId=null;editLnId=null;selectedSeg=null;connectFrom=null;
+        render();renderLines();updatePanels();updateConnectBar();
+      }
+    }catch{alert("Ошибка: файл повреждён");}
+  };
+  r.readAsText(file);e.target.value="";
+}
+function exportSVG(){
+  if(!stations.length)return;
+  const xs=stations.map(s=>s.x),ys=stations.map(s=>s.y);
+  const minX=Math.min(...xs)-60,minY=Math.min(...ys)-60;
+  const W=Math.max(...xs)+60-minX,H=Math.max(...ys)+60-minY;
+  const sm=stMap();
+  let out=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${minX} ${minY} ${W} ${H}">`;
+  out+=`<rect x="${minX}" y="${minY}" width="${W}" height="${H}" fill="${isDark?'#0a0a12':'#f8fafc'}"/>`;
+  lines.forEach(line=>{
+    getSegs(line).forEach(({a,b,curve})=>{
+      const d=cubicPath(a.x,a.y,b.x,b.y,curve);
+      out+=`<path d="${d}" fill="none" stroke="${line.color}" stroke-width="5" stroke-linecap="round"/>`;
+    });
+  });
+  stations.forEach(st=>{
+    const ls=stLines(st.id),multi=ls.length>1;
+    if(multi){
+      out+=`<circle cx="${st.x}" cy="${st.y}" r="14" fill="${isDark?'#0a0a12':'#fff'}" stroke="#ccc" stroke-width="2.5"/>`;
+      ls.forEach((l,i)=>{const a=(i/ls.length)*Math.PI*2-Math.PI/2;out+=`<circle cx="${st.x+Math.cos(a)*8}" cy="${st.y+Math.sin(a)*8}" r="5" fill="${l.color}"/>`;});
+    }else if(ls.length===1){out+=`<circle cx="${st.x}" cy="${st.y}" r="9" fill="${ls[0].color}" stroke="${isDark?'#0a0a12':'#fff'}" stroke-width="2"/>`;}
+    else{out+=`<circle cx="${st.x}" cy="${st.y}" r="8" fill="#e4e8ef" stroke="#9ba3b0" stroke-width="1.5"/>`;}
+    out+=`<text x="${st.x}" y="${st.y+(multi?30:24)}" text-anchor="middle" font-size="11" fill="${isDark?'#c0b8a8':'#374151'}" font-family="sans-serif" paint-order="stroke" stroke="${isDark?'#0a0a12':'#fff'}" stroke-width="3">${st.name}</text>`;
+  });
+  out+=`</svg>`;
+  const url=URL.createObjectURL(new Blob([out],{type:"image/svg+xml"}));
+  const a=document.createElement("a");a.href=url;a.download="metro-map.svg";a.click();URL.revokeObjectURL(url);
+}
+
+// ── Connect bar ───────────────────────────────────────────────────────────
+function updateConnectBar(){
+  const bar=document.getElementById('connect-bar');
+  const txt=document.getElementById('connect-bar-text');
+  if(tool==='connect'){
+    bar.classList.add('show');
+    if(!connectFrom){txt.textContent='⊸ Выбери первую станцию';}
+    else{const st=stations.find(s=>s.id===connectFrom);txt.textContent=`⊸ ${st?.name||'?'} → выбери вторую`;}
+  }else{bar.classList.remove('show');}
+}
+function cancelConnect(){connectFrom=null;render();updateConnectBar();}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render(){
+  SVG.innerHTML='';
+  const bg=isDark?'#0a0a12':'#f0f2f5';
+  const gridColor=isDark?'#12121e':'#e4e8ef';
+  const defs=el('defs',{},SVG);
+  const ps=30*zoom,ox=((pan.x%ps)+ps)%ps,oy=((pan.y%ps)+ps)%ps;
+  const pat=el('pattern',{id:'bgp',width:ps,height:ps,patternUnits:'userSpaceOnUse',patternTransform:`translate(${ox},${oy})`},defs);
+  el('path',{d:`M ${ps} 0 L 0 0 0 ${ps}`,fill:'none',stroke:gridColor,'stroke-width':'1'},pat);
+  lines.forEach(l=>{
+    const f=el('filter',{id:`gl-${l.id}`},defs);
+    el('feGaussianBlur',{stdDeviation:'4',result:'b'},f);
+    el('feFlood',{'flood-color':l.color,'flood-opacity':isDark?'0.35':'0.2',result:'c'},f);
+    el('feComposite',{in:'c',in2:'b',operator:'in',result:'sh'},f);
+    const fm=el('feMerge',{},f);el('feMergeNode',{in:'sh'},fm);el('feMergeNode',{in:'SourceGraphic'},fm);
+  });
+  el('rect',{width:'100%',height:'100%',fill:bg,'data-bg':'1'},SVG);
+  el('rect',{width:'100%',height:'100%',fill:'url(#bgp)','data-bg':'1'},SVG);
+  const g=el('g',{transform:`translate(${pan.x},${pan.y}) scale(${zoom})`},SVG);
+  const sm=stMap();
+
+  // Tracks
+  lines.forEach(line=>{
+    getSegs(line).forEach(seg=>{
+      const d=cubicPath(seg.a.x,seg.a.y,seg.b.x,seg.b.y,seg.curve);
+      const isSel=selectedSeg&&selectedSeg.lineId===line.id&&selectedSeg.sk===seg.key;
+      el('path',{d,fill:'none',stroke:line.color,'stroke-width':'13','stroke-linecap':'round','stroke-opacity':isDark?'0.12':'0.18',filter:`url(#gl-${line.id})`},g);
+      el('path',{d,fill:'none',stroke:isDark?line.color:'#fff','stroke-width':'8','stroke-linecap':'round'},g);
+      el('path',{d,fill:'none',stroke:line.color,'stroke-width':'5','stroke-linecap':'round'},g);
+      if(isSel)el('path',{d,fill:'none',stroke:isDark?'#fff':'#3b5bdb','stroke-width':'2','stroke-linecap':'round','stroke-opacity':'0.6','stroke-dasharray':'6 4'},g);
+      const hit=el('path',{d,fill:'none',stroke:'transparent','stroke-width':'22',style:`cursor:${tool==='curve'?'pointer':'default'}`},g);
+      hit.addEventListener('click',e=>{e.stopPropagation();if(tool==='curve'){selectedSeg={lineId:line.id,sk:seg.key};editStId=null;editLnId=null;render();updatePanels();}});
+    });
+  });
+
+  // Curve handles
+  if(selectedSeg&&tool==='curve'){
+    const line=lines.find(l=>l.id===selectedSeg.lineId);
+    if(line){
+      const seg=getSegs(line).find(s=>s.key===selectedSeg.sk);
+      if(seg){
+        const handles=getHandles(seg.a.x,seg.a.y,seg.b.x,seg.b.y,seg.curve);
+        const mx=(seg.a.x+seg.b.x)/2,my=(seg.a.y+seg.b.y)/2;
+        el('line',{x1:mx,y1:my,x2:handles[0].x,y2:handles[0].y,stroke:isDark?'#444':'#c8cdd6','stroke-width':'1','stroke-dasharray':'4 3'},g);
+        el('line',{x1:mx,y1:my,x2:handles[1].x,y2:handles[1].y,stroke:isDark?'#444':'#c8cdd6','stroke-width':'1','stroke-dasharray':'4 3'},g);
+        el('circle',{cx:mx,cy:my,r:'4',fill:isDark?'#333':'#e4e8ef',stroke:isDark?'#666':'#9ba3b0','stroke-width':'1.5'},g);
+        [0,1].forEach(i=>{
+          const hx=handles[i].x,hy=handles[i].y;
+          const hg=el('g',{style:'cursor:grab'},g);
+          el('circle',{cx:hx,cy:hy,r:'14',fill:'transparent'},hg);
+          el('rect',{x:hx-8,y:hy-8,width:16,height:16,rx:'3',fill:isDark?'#1a1a2e':'#f0f4ff',stroke:line.color,'stroke-width':'2',transform:`rotate(45,${hx},${hy})`},hg);
+          const t=el('text',{x:hx,y:hy+4,'text-anchor':'middle','font-size':'9',fill:line.color,style:'pointer-events:none;user-select:none'},hg);
+          t.textContent=i+1;
+          hg.addEventListener('mousedown',e=>{e.stopPropagation();dragHandle={lineId:line.id,sk:seg.key,handle:i===0?'h1':'h2'};});
+        });
+      }
+    }
+  }
+
+  // Preview line while connecting
+  if(tool==='connect'&&connectFrom){
+    const st=sm[connectFrom];
+    if(st){
+      const circ=el('circle',{cx:st.x,cy:st.y,r:'18',fill:'none',stroke:'#3b5bdb','stroke-width':'2','stroke-opacity':'0.5'},g);
+      circ.innerHTML='<animate attributeName="r" values="16;24;16" dur="1.2s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="0.5;0.1;0.5" dur="1.2s" repeatCount="indefinite"/>';
+    }
+  }
+
+  // Stations
+  stations.forEach(st=>{
+    const ls=stLines(st.id),multi=ls.length>1;
+    const isEdit=editStId===st.id;
+    const isConnFrom=connectFrom===st.id;
+    const circleBg=isDark?'#0a0a12':'#fff';
+    const sg=el('g',{transform:`translate(${st.x},${st.y})`,style:`cursor:${tool==='select'?'grab':tool==='delete'?'not-allowed':'pointer'}`},g);
+
+    // Selection ring
+    if(isEdit||isConnFrom){
+      const rc=el('circle',{r:'18',fill:'none',stroke:isConnFrom?'#3b5bdb':(ls[0]?.color||'#9ba3b0'),'stroke-width':'2','stroke-opacity':isDark?'0.6':'0.7'},sg);
+      rc.innerHTML='<animate attributeName="r" values="16;24;16" dur="1.4s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="0.6;0.1;0.6" dur="1.4s" repeatCount="indefinite"/>';
+    }
+
+    if(multi){
+      el('circle',{r:'14',fill:circleBg,stroke:isDark?'#d8d0c0':'#9ba3b0','stroke-width':'2.5'},sg);
+      ls.forEach((l,i)=>{const a=(i/ls.length)*Math.PI*2-Math.PI/2;el('circle',{cx:Math.cos(a)*8,cy:Math.sin(a)*8,r:'5.5',fill:l.color},sg);});
+    }else if(ls.length===1){
+      el('circle',{r:'10',fill:circleBg,stroke:ls[0].color,'stroke-width':'3'},sg);
+      el('circle',{r:'5',fill:ls[0].color},sg);
+    }else{
+      el('circle',{r:'8',fill:isDark?'#1e1e30':'#e4e8ef',stroke:isDark?'#444':'#9ba3b0','stroke-width':'1.5'},sg);
+    }
+
+    const labelBg=isDark?'#0a0a12':'#fff';
+    const labelFg=isDark?'#c0b8a8':'#374151';
+    const txt=el('text',{x:'0',y:multi?'30':'26','text-anchor':'middle','font-size':'11','font-weight':'500',fill:labelFg,'font-family':"'Inter','JetBrains Mono',sans-serif",'paint-order':'stroke',stroke:labelBg,'stroke-width':'4',style:'pointer-events:none;user-select:none'},sg);
+    txt.textContent=st.name;
+
+    sg.addEventListener('mouseenter',()=>sg.style.filter='brightness(0.85)');
+    sg.addEventListener('mouseleave',()=>sg.style.filter='');
+
+    sg.addEventListener('mousedown',e=>{
+      e.stopPropagation();
+      if(tool==='select'){const pt=svgPt(e);dragging=st.id;dragOff={x:pt.x-st.x,y:pt.y-st.y};return;}
+      if(tool==='connect'){
+        if(!connectFrom){
+          // Set anchor station
+          connectFrom=st.id;
+          render();updateConnectBar();
+          return;
+        }
+        if(connectFrom!==st.id){
+          // Add connection: insert stationId into active line if not already there,
+          // then ensure the segment connectFrom→st.id exists
+          const line=lines.find(l=>l.id===activeLine);
+          if(line){
+            if(!line.stationIds.includes(connectFrom))line.stationIds.push(connectFrom);
+            if(!line.stationIds.includes(st.id))line.stationIds.push(st.id);
+            // Reorder so that connectFrom and st.id are adjacent
+            // Strategy: insert st.id right after connectFrom if not adjacent
+            const ids=line.stationIds;
+            const fi=ids.indexOf(connectFrom),ti=ids.indexOf(st.id);
+            // If they're not adjacent, remove target and insert after source
+            if(Math.abs(fi-ti)!==1&&!(fi===0&&ti===ids.length-1)&&!(ti===0&&fi===ids.length-1)){
+              ids.splice(ids.indexOf(st.id),1);
+              ids.splice(ids.indexOf(connectFrom)+1,0,st.id);
+            }
+          }
+          render();renderLines();
+        }
+        // Keep connectFrom = st.id so user can keep connecting from new station
+        connectFrom=st.id;
+        updateConnectBar();
+        return;
+      }
+      if(tool==='delete'){
+        stations=stations.filter(s=>s.id!==st.id);
+        lines.forEach(l=>l.stationIds=l.stationIds.filter(i=>i!==st.id));
+        if(editStId===st.id)editStId=null;
+        if(connectFrom===st.id)connectFrom=null;
+        render();renderLines();updatePanels();updateConnectBar();
+      }
+    });
+
+    sg.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(tool==='select'){editStId=st.id;editLnId=null;selectedSeg=null;render();updatePanels();}
+    });
+  });
+
+  document.getElementById('zoom-pct').textContent=Math.round(zoom*100)+'%';
+  updateToolBtns();
+}
+
+// ── Lines list ────────────────────────────────────────────────────────────
+function renderLines(){
+  const div=document.getElementById('lines-list');
+  div.innerHTML=`<div class="sec-lbl">ЛИНИИ<button class="add-btn" onclick="openNLModal()">+ линия</button></div>`;
+  lines.forEach(l=>{
+    const item=document.createElement('div');
+    item.className='litem'+(activeLine===l.id?' active':'');
+    if(activeLine===l.id)item.style.borderColor=l.color+'44';
+    const ringBadge=l.ring?`<span style="font-size:9px;color:${l.color};background:${l.color}18;padding:1px 5px;border-radius:4px;margin-left:4px">○ кольцо</span>`:'';
+    item.innerHTML=`<div class="litem-dot" style="background:${l.color}"></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center"><div class="litem-name${activeLine===l.id?' active':''}">${l.name}</div>${ringBadge}</div>
+        <div class="litem-count">${new Set(l.stationIds).size} ст.</div>
+      </div>
+      <button class="edit-btn">✎</button>`;
+    item.addEventListener('click',()=>{activeLine=l.id;renderLines();updateToolBtns();});
+    item.querySelector('.edit-btn').addEventListener('click',e=>{e.stopPropagation();activeLine=l.id;editLnId=l.id;editStId=null;renderLines();updatePanels();});
+    div.appendChild(item);
+  });
+}
+
+// ── Panels ────────────────────────────────────────────────────────────────
+function updatePanels(){
+  // Station
+  const sp=document.getElementById('st-panel');
+  if(editStId){
+    const st=stations.find(s=>s.id===editStId);
+    if(st){
+      sp.style.display='block';
+      document.getElementById('st-name').value=st.name;
+      const chkDiv=document.getElementById('st-lines');chkDiv.innerHTML='';
+      lines.forEach(l=>{
+        const row=document.createElement('label');row.className='chk-row';
+        const chk=document.createElement('input');chk.type='checkbox';chk.checked=l.stationIds.includes(st.id);chk.style.accentColor=l.color;
+        chk.addEventListener('change',()=>{
+          if(chk.checked){if(!l.stationIds.includes(st.id))l.stationIds.push(st.id);}
+          else l.stationIds=l.stationIds.filter(i=>i!==st.id);
+          render();renderLines();
+        });
+        const sw=document.createElement('div');sw.className='chk-swatch';sw.style.background=l.color;
+        const nm=document.createElement('span');nm.textContent=l.name;nm.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        row.appendChild(chk);row.appendChild(sw);row.appendChild(nm);chkDiv.appendChild(row);
+      });
+    }
+  }else sp.style.display='none';
+
+  // Curve
+  const cp=document.getElementById('cv-panel');
+  if(selectedSeg&&tool==='curve'){
+    const line=lines.find(l=>l.id===selectedSeg.lineId);
+    const sm=stMap();const[aId,bId]=selectedSeg.sk.split('__');const a=sm[aId],b=sm[bId];
+    cp.style.display='block';
+    cp.style.display='block';
+    document.getElementById('cv-info').innerHTML=`Тащи ромбы <b style="color:${line?.color}">◆1</b> и <b style="color:${line?.color}">◆2</b> чтобы изогнуть<br><span style="color:#374151">${a?.name||aId}</span> → <span style="color:#374151">${b?.name||bId}</span>`;
+    document.getElementById('cv-badge').innerHTML=`<div style="width:30px;height:5px;border-radius:3px;background:${line?.color}"></div><span style="font-size:12px;color:#6b7280">${line?.name}</span>`;
+    document.getElementById('cv-reset').style.display=line?.curves?.[selectedSeg.sk]?'flex':'none';
+  }else cp.style.display='none';
+
+  // Line
+  const lp=document.getElementById('ln-panel');
+  if(editLnId&&!editStId){
+    const ln=lines.find(l=>l.id===editLnId);
+    if(ln){
+      lp.style.display='block';
+      document.getElementById('ln-name').value=ln.name;
+      const pick=document.getElementById('ln-colors');pick.innerHTML='';
+      LINE_COLORS.forEach(c=>{const sw=document.createElement('div');sw.className='colswatch'+(ln.color===c?' sel':'');sw.style.background=c;sw.onclick=()=>{ln.color=c;render();renderLines();updatePanels();};pick.appendChild(sw);});
+      // Ring button
+      const rb=document.getElementById('ln-ring-btn');
+      rb.classList.toggle('active-ring',!!ln.ring);
+      document.getElementById('ln-ring-icon').textContent=ln.ring?'●○':'○';
+      document.getElementById('ln-ring-label').textContent=ln.ring?'Кольцевая ✓':'Сделать кольцевой';
+    }
+  }else lp.style.display='none';
+}
+
+function toggleRing(){
+  const ln=lines.find(l=>l.id===editLnId);
+  if(ln){ln.ring=!ln.ring;render();renderLines();updatePanels();}
+}
+
+function closePanel(type){
+  if(type==='st')editStId=null;
+  if(type==='cv'){selectedSeg=null;render();}
+  if(type==='ln')editLnId=null;
+  updatePanels();
+}
+function updateStName(v){const st=stations.find(s=>s.id===editStId);if(st){st.name=v;render();}}
+function updateLnName(v){const ln=lines.find(l=>l.id===editLnId);if(ln){ln.name=v;renderLines();}}
+function deleteStation(){stations=stations.filter(s=>s.id!==editStId);lines.forEach(l=>l.stationIds=l.stationIds.filter(i=>i!==editStId));editStId=null;render();renderLines();updatePanels();}
+function deleteLine(){lines=lines.filter(l=>l.id!==editLnId);if(activeLine===editLnId)activeLine=lines[0]?.id||null;editLnId=null;render();renderLines();updatePanels();}
+function resetCurve(){const line=lines.find(l=>l.id===selectedSeg?.lineId);if(line&&selectedSeg){delete line.curves[selectedSeg.sk];render();updatePanels();}}
+
+// ── Tools ─────────────────────────────────────────────────────────────────
+function setTool(t){
+  tool=t;connectFrom=null;selectedSeg=null;
+  const hints={
+    select:'Тащи станции • Тащи фон = панорама',
+    station:'Клик по холсту → новая станция на активной линии',
+    connect:'Кликни станцию-якорь, затем вторую — соединятся. Продолжай цепочку.',
+    curve:'Кликни на отрезок линии → тащи ◆ ручки',
+    delete:'Клик на станцию → удалить',
+  };
+  document.getElementById('hint-box').textContent=hints[t]||'';
+  render();updatePanels();updateConnectBar();
+}
+function updateToolBtns(){
+  const line=lines.find(l=>l.id===activeLine);
+  document.querySelectorAll('.tbtn').forEach(btn=>{
+    const t=btn.dataset.tool,act=t===tool;
+    btn.classList.toggle('active',act);
+    if(act)btn.style.borderLeftColor=line?.color||'#3b5bdb';
+    else btn.style.borderLeftColor='transparent';
+  });
+}
+
+// ── Zoom / Pan ─────────────────────────────────────────────────────────────
+function changeZoom(f){zoom=clamp(zoom*f,0.25,4);render();}
+function resetView(){zoom=1;pan={x:0,y:0};render();}
+SVG.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY<0?1.1:0.9),0.25,4);render();},{passive:false});
+
+// ── Canvas mouse ───────────────────────────────────────────────────────────
+SVG.addEventListener('mousedown',e=>{
+  const isBg=e.target===SVG||e.target.getAttribute('data-bg')==='1';
+  if(e.button===1||e.button===2||(tool==='select'&&isBg)){
+    isPanning=true;panStart={x:e.clientX,y:e.clientY};panOrig={...pan};
+    if(isBg&&tool==='curve'){selectedSeg=null;render();updatePanels();}
+    return;
+  }
+  if(tool==='station'&&isBg){
+    const pt=svgPt(e);const ns={id:uid(),x:snap(pt.x),y:snap(pt.y),name:'Станция'};
+    stations.push(ns);const line=lines.find(l=>l.id===activeLine);if(line)line.stationIds.push(ns.id);
+    editStId=ns.id;editLnId=null;render();renderLines();updatePanels();
+  }
+  if(tool==='curve'&&isBg){selectedSeg=null;render();updatePanels();}
+});
+document.addEventListener('mousemove',e=>{
+  if(isPanning){pan.x=panOrig.x+(e.clientX-panStart.x);pan.y=panOrig.y+(e.clientY-panStart.y);render();return;}
+  if(dragging){const pt=svgPt(e);const st=stations.find(s=>s.id===dragging);if(st){st.x=snap(pt.x-dragOff.x);st.y=snap(pt.y-dragOff.y);}render();return;}
+  if(dragHandle){
+    const pt=svgPt(e);const line=lines.find(l=>l.id===dragHandle.lineId);
+    if(line){
+      const seg=getSegs(line).find(s=>s.key===dragHandle.sk);
+      if(seg){
+        const mx=(seg.a.x+seg.b.x)/2,my=(seg.a.y+seg.b.y)/2;
+        const ex=line.curves?.[dragHandle.sk]||{dx1:-40,dy1:-40,dx2:40,dy2:40};
+        const up=dragHandle.handle==='h1'?{...ex,dx1:pt.x-mx,dy1:pt.y-my}:{...ex,dx2:pt.x-mx,dy2:pt.y-my};
+        if(!line.curves)line.curves={};line.curves[dragHandle.sk]=up;
+        render();updatePanels();
+      }
+    }
+  }
+});
+document.addEventListener('mouseup',()=>{isPanning=false;dragging=null;dragHandle=null;});
+SVG.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ── New line modal ─────────────────────────────────────────────────────────
+function openNLModal(){
+  nlColor=LINE_COLORS[0];
+  const pick=document.getElementById('nl-colors');pick.innerHTML='';
+  LINE_COLORS.forEach(c=>{const sw=document.createElement('div');sw.className='colswatch'+(nlColor===c?' sel':'');sw.style.background=c;sw.onclick=()=>{nlColor=c;pick.querySelectorAll('.colswatch').forEach(s=>s.classList.toggle('sel',s.style.background===c));};pick.appendChild(sw);});
+  document.getElementById('nl-name').value='';
+  document.getElementById('nl-modal').classList.add('open');
+}
+function closeNLModal(){document.getElementById('nl-modal').classList.remove('open');}
+function confirmAddLine(){
+  const name=document.getElementById('nl-name').value.trim();if(!name)return;
+  const id=uid();lines.push({id,name,color:nlColor,stationIds:[],ring:false,curves:{}});
+  activeLine=id;closeNLModal();renderLines();updateToolBtns();render();
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+renderLines();render();updatePanels();
+</script>
+</body>
+</html>
+ENDOFFILE
+echo "done"
